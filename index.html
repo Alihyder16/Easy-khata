@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip khata</title>
+<meta name="description" content="Trip khata: track shared trip expenses, split bills and see who owes whom.">
+<meta name="theme-color" content="#ffd84a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--slate:light-dark(#5b6670,#9aa5b0);--line:light-dark(#dfe4e8,#2a343e);--card:light-dark(#f4f6f8,#182029);--yel:#ffd84a;--acc:light-dark(#1f5fbf,#86b4ff);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3.5vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:800}
+h2{font-size:clamp(22px,3vw,28px);margin-bottom:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.muted{color:var(--slate)}
+[hidden]{display:none!important}
+.btn{min-height:48px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:800;font-size:16px;padding:0 20px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+input,select{width:100%;min-height:48px;border:1px solid var(--line);background-color:var(--bg);border-radius:12px;padding:0 14px;font-size:16px}
+select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%238a949e' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 20px;margin-bottom:18px}
+.app{font-size:15px;font-weight:700;color:var(--slate);margin-bottom:4px}
+header h1{font-size:clamp(34px,6vw,50px)}
+#range{font-size:15px;margin-top:6px}
+.hr{display:grid;gap:8px;width:min(100%,420px)}
+#status{font-size:13px;display:flex;align-items:center;gap:8px}
+#status i{width:9px;height:9px;border-radius:50%;background:var(--slate);display:inline-block}
+#status.ok i{background:#1f9d55}
+.top{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.top{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+.slab{background:var(--yel);color:#101418;border-radius:18px;padding:22px 22px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:220px}
+.slab .who{font-size:clamp(20px,3vw,26px);font-weight:700;line-height:1.15}
+.slab .big{font-size:clamp(52px,10vw,84px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.slab .sub{font-size:15px;color:#3a3f45}
+.slab ul{margin:6px 0 0;padding:0;list-style:none;font-size:clamp(18px,2.6vw,22px);font-weight:700}
+.slab li{padding:4px 0;border-bottom:1px solid rgba(16,20,24,.15)}
+.slab .row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;border-top:1px solid rgba(16,20,24,.18);padding-top:12px}
+.slab .row b{font-weight:800}
+#copy,.slab .pdfb{background:#101418;color:#fff;border:0;border-radius:999px;padding:0 18px;min-height:44px;font-weight:700}
+.slab .pdfb{background:transparent;color:#101418;border:2px solid #101418;display:inline-flex;align-items:center;text-decoration:none}
+.people{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-content:start}
+.p{background:var(--card);border-radius:18px;padding:16px}
+.p h3{font-size:18px}
+.p .spent{font-size:clamp(28px,5vw,36px);font-weight:800;line-height:1.1;margin:6px 0 2px}
+.p .lbl{font-size:13px;color:var(--slate);margin-top:6px}
+.p dl{margin:12px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;font-size:14px}
+.p dt{color:var(--slate)}.p dd{margin:0;text-align:right;font-weight:600}
+.p .bal{border-top:1px solid var(--line);padding-top:8px;font-weight:800;color:var(--ink)}
+</style>
+<section class="band"><div class="wrap">
+  <header>
+    <div>
+      <div class="app">Trip khata</div>
+      <h1 id="tname">Loading…</h1>
+      <div id="range" class="muted"></div>
+    </div>
+    <div class="hr">
+      <label for="tripSel" style="margin:0">Your trips</label>
+      <select id="tripSel"></select>
+      <div class="acts"><button class="btn" id="bComplete" type="button" hidden>Complete trip</button><button class="btn ghost" id="bNew" type="button">Start new trip</button></div>
+      <div id="status" class="muted"><i></i><span>Loading expenses…</span></div>
+    </div>
+  </header>
+  <div class="top">
+    <div class="slab">
+      <div>
+        <div class="who" id="who">Working it out…</div>
+        <div class="big" id="owe"></div>
+        <ul id="xfers" hidden></ul>
+        <div class="sub" id="owesub"></div>
+      </div>
+      <div class="row" id="totals"></div>
+      <div class="acts"><button id="copy" type="button">Copy summary</button><button id="pdf1" class="pdfb" type="button">Download PDF</button><a id="wa" class="pdfb" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp</a></div>
+    </div>
+    <div class="people" id="people"></div>
+  </div>
+</div></section>
+
+<style>
+#add,#donep{background:var(--card)}
+form{display:grid;gap:16px}
+.f2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+#amt{font-size:22px;font-weight:700}
+#hint{font-size:15px;font-weight:600;background:var(--bg);border-radius:12px;padding:10px 14px;border:1px dashed var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.chips button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#ferr{color:var(--bad);font-weight:600;font-size:14px}
+#ferr:empty{display:none}
+#donep p{margin:0 0 14px;font-size:17px}
+#pdf2{background:var(--yel);color:#101418}
+</style>
+<section class="band" id="add" hidden><div class="wrap">
+  <h2 id="ftitle">Add expense</h2>
+  <form id="form" novalidate>
+    <div class="f2">
+      <div><label for="amt">Amount (Rs)</label><input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+    </div>
+    <div class="f2">
+      <div><label for="cat">Category</label><select id="cat"></select></div>
+      <div><label for="item">What for <span class="muted">(optional)</span></label><input id="item" type="text" maxlength="80" placeholder="e.g. GBT to SUK, chai at dhaba"></div>
+    </div>
+    <div><label for="type">Who paid, and is it split?</label><select id="type"></select>
+      <input id="oname" type="text" maxlength="30" placeholder="Write the name of who paid" style="margin-top:8px" hidden aria-label="Name of who paid"></div>
+    <div id="hint"></div>
+    <div id="ferr" role="alert"></div>
+    <div class="acts"><button class="btn" id="save" type="submit">Add expense</button><button class="btn ghost" id="cancel" type="button" hidden>Cancel</button></div>
+  </form>
+</div></section>
+
+<section class="band" id="donep" hidden><div class="wrap">
+  <h2 id="dtitle">Trip completed</h2>
+  <p id="dtext" class="muted">All its expenses are kept here. Start a new trip to begin a fresh list.</p>
+  <div class="acts"><button class="btn pdfb" id="pdf2" type="button">Download PDF of all records</button><button class="btn" id="bNew2" type="button">Start new trip</button><button class="btn ghost" id="bReopen" type="button">Reopen this trip</button></div>
+</div></section>
+
+<style>
+.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;align-items:center;gap:10px;font-size:15px;padding:5px 0}
+.bar .t{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar .t span{display:block;height:100%;border-radius:7px}
+.bar b{font-weight:700;text-align:right}
+#filters{margin-bottom:14px}
+#filters button{min-height:38px;font-size:14px}
+.day{margin-bottom:22px}
+.dayh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:4px}
+.dayh b{font-size:18px}
+.dayh span{font-size:14px;color:var(--slate)}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.rec .nm{font-weight:700;display:flex;align-items:center;gap:8px}
+.rec .nm i{width:10px;height:10px;border-radius:50%;flex:none}
+.rec .am{font-weight:800;font-size:18px;text-align:right}
+.rec .meta{font-size:13px;color:var(--slate)}
+.rec .tag{font-weight:700;color:var(--ink)}
+.rec .ctl{display:flex;gap:6px;justify-content:flex-end}
+.rec .ctl button{min-height:36px;min-width:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:13px;font-weight:600;padding:0 10px}
+.empty{background:var(--card);border-radius:16px;padding:24px;text-align:center}
+details{border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+#tset{display:grid;gap:12px;padding-top:8px;max-width:560px}
+body{padding-bottom:84px}
+#live{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#101418;color:#fff;padding:10px max(5vw,16px) max(10px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
+#live b{color:var(--yel);font-size:20px;font-weight:800}
+#lmain{font-size:17px;font-weight:700}
+#lsub{font-size:14px;color:#c9d1d8}
+#hint b{display:block;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#101418;color:#fff;border-radius:999px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9;max-width:calc(100% - 32px);min-height:52px}
+#toast button{background:var(--yel);color:#101418;border:0;border-radius:999px;min-height:36px;padding:0 14px;font-weight:800}
+#modal{position:fixed;inset:0;background:rgba(10,14,18,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.mbox{background:var(--bg);border-radius:18px;padding:22px;width:min(100%,440px);display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mbox h3{font-size:24px}
+.mbox p{margin:0}
+</style>
+<section class="band"><div class="wrap">
+  <div class="cols">
+    <div>
+      <h2>By category</h2>
+      <div id="bars"></div>
+    </div>
+    <div>
+      <h2>All expenses</h2>
+      <div class="chips" id="filters"></div>
+      <div id="list"><div class="empty muted">Loading expenses…</div></div>
+    </div>
+  </div>
+  <details id="tdet" hidden>
+    <summary>Trip settings</summary>
+    <div id="tset">
+      <div><label for="sname">Trip name</label><input id="sname" type="text" maxlength="40"></div>
+      <div><label for="smem">People sharing this trip <span class="muted">(comma separated)</span></label><input id="smem" type="text" maxlength="200"></div>
+      <div class="acts"><button class="btn" id="sSave" type="button">Save</button><button class="btn ghost" id="sDel" type="button">Delete this trip</button></div>
+    </div>
+  </details>
+  <details id="bdet">
+    <summary>Backup and restore</summary>
+    <div id="bset" style="display:grid;gap:12px;padding-top:8px;max-width:560px">
+      <p class="muted" style="margin:0">Your trips are saved in this phone's browser only. Download a backup now and then, so you don't lose them if the browser is cleared. Restore also moves your trips to a new phone.</p>
+      <div class="acts"><button class="btn" id="bExp" type="button">Download backup</button><button class="btn ghost" id="bImp" type="button">Restore from backup</button></div>
+      <input id="rfile" type="file" accept=".json,application/json" hidden>
+    </div>
+  </details>
+</div></section>
+
+<div id="live" hidden role="status" aria-live="polite"><span id="lmain"></span><span id="lsub"></span></div>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle"><h3 id="mtitle"></h3><div id="mbody" style="display:grid;gap:12px"></div><div class="acts"><button class="btn" id="mok" type="button">OK</button><button class="btn ghost" id="mno" type="button">Cancel</button></div></div></div>
+
+<script>
+{
+const CATS=[["breakfast","Breakfast","#f4a62a"],["lunch","Lunch","#e0612f"],["dinner","Dinner","#9b3fb5"],["guesthouse","Guest house","#2f6fdb"],["bike","Bike","#14a3a3"],["water","Water","#4cb3f0"],["tea","Tea","#8a5a2b"],["refresh","Refreshments","#d6457e"],["other","Other","#7a8590"]];
+const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
+const LS="tripkhata.v2",LSC="tripkhata.cur";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=n=>(Math.round(n*100)/100).toLocaleString("en-US",{maximumFractionDigits:2});
+const rs=n=>"Rs "+num(n);
+const cap=s=>{s=String(s??"").trim().replace(/\s+/g," ");return s?s[0].toUpperCase()+s.slice(1):""};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dObj=s=>{const p=String(s||"").split("-").map(Number);return new Date(p[0]||2000,(p[1]||1)-1,p[2]||1)};
+const dayLong=s=>dObj(s).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const dayShort=s=>dObj(s).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+let trips=[],exps=[],db=null,mode="loading",got={t:false,e:false},cur=null,editing=null,filter="all",undo=null,tT=0,lT=0,lastPayer="";
+try{cur=localStorage.getItem(LSC)}catch(e){}
+
+function normE(e){
+  const x={...e};x.tripId=x.tripId||"t1";x.paidBy=cap(x.paidBy);x.amount=+x.amount||0;
+  x.forWhom=Array.isArray(x.forWhom)?x.forWhom.map(cap).filter(Boolean):(x.forWhom&&x.forWhom!=="both"?[cap(x.forWhom)]:null);
+  return x;
+}
+function allTrips(){
+  const m=new Map(trips.map(t=>[t.id,t]));
+  for(const e of exps)if(!m.has(e.tripId))m.set(e.tripId,{id:e.tripId,name:"Trip 1",members:[],status:"active",createdAt:0});
+  return [...m.values()].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+}
+function trip(){const a=allTrips();return a.find(t=>t.id===cur)||a.find(t=>t.status!=="completed")||a[0]||null}
+const tExps=t=>exps.filter(e=>e.tripId===t.id);
+function core(t){
+  let m=(t.members||[]).map(cap).filter(Boolean);
+  if(!m.length){const s=new Set();for(const e of tExps(t)){s.add(e.paidBy);(e.forWhom||[]).forEach(n=>s.add(n))}m=[...s].filter(Boolean)}
+  return m;
+}
+function everyone(t){const s=new Set(core(t));for(const e of tExps(t)){if(e.paidBy)s.add(e.paidBy);(e.forWhom||[]).forEach(n=>s.add(n))}return [...s]}
+const canon=(t,n)=>{n=cap(n);return everyone(t).find(x=>x.toLowerCase()===n.toLowerCase())||n};
+
+function calc(mem,names,list){
+  const P={},S={},sh={},own={};
+  for(const n of names){P[n]=0;S[n]=0;sh[n]=0;own[n]=0}
+  let total=0,shared=0,personal=0;
+  for(const e of list){
+    const a=e.amount,f=e.forWhom&&e.forWhom.length?e.forWhom:(mem.length?mem:[e.paidBy]);
+    total+=a;P[e.paidBy]=(P[e.paidBy]||0)+a;
+    if(f.length>1)shared+=a;else personal+=a;
+    for(const n of f){S[n]=(S[n]||0)+a/f.length;if(f.length>1)sh[n]=(sh[n]||0)+a/f.length;else own[n]=(own[n]||0)+a}
+  }
+  const ns=[...new Set([...names,...Object.keys(P),...Object.keys(S)])];
+  const bal={};for(const n of ns)bal[n]=(P[n]||0)-(S[n]||0);
+  return {total,shared,personal,P,S,sh,own,bal,names:ns};
+}
+function settle(bal){
+  const cr=[],dr=[];
+  for(const [n,v] of Object.entries(bal)){const r=Math.round(v*100)/100;if(r>0.009)cr.push([n,r]);else if(r<-0.009)dr.push([n,-r])}
+  cr.sort((a,b)=>b[1]-a[1]);dr.sort((a,b)=>b[1]-a[1]);
+  const out=[];let i=0,j=0;
+  while(i<dr.length&&j<cr.length){const x=Math.min(dr[i][1],cr[j][1]);out.push([dr[i][0],cr[j][0],Math.round(x*100)/100]);dr[i][1]-=x;cr[j][1]-=x;if(dr[i][1]<0.01)i++;if(cr[j][1]<0.01)j++}
+  return out;
+}
+function tag(e,mem){
+  const f=e.forWhom&&e.forWhom.length?e.forWhom:mem;
+  if(f.length===1)return f[0]===e.paidBy?e.paidBy+" only · no split":e.paidBy+" paid for "+f[0];
+  return e.paidBy+" paid · split "+(f.length===2?"50/50":f.length+" ways");
+}
+
+function render(){
+  const all=allTrips(),t=trip();
+  $("tripSel").innerHTML=all.map(x=>`<option value="${esc(x.id)}"${t&&x.id===t.id?" selected":""}>${esc(x.name||"Trip")} · ${x.status==="completed"?"completed":"active"}</option>`).join("");
+  $("tripSel").disabled=!all.length;
+  const loading=mode==="loading";
+  if(!t){
+    $("tname").textContent=loading?"Loading…":"No trip yet";$("range").textContent=loading?"":"Start a trip to begin adding expenses.";
+    $("who").textContent=loading?"Working it out…":"Start your first trip";$("owe").textContent="";$("xfers").hidden=true;$("owesub").textContent=loading?"":"Tap Start new trip, name it and add who's going.";
+    $("totals").innerHTML="";$("people").innerHTML="";$("bars").innerHTML="";$("filters").innerHTML="";
+    $("list").innerHTML=`<div class="empty muted">${loading?"Loading expenses…":"No expenses yet."}</div>`;
+    $("add").hidden=true;$("donep").hidden=true;$("bComplete").hidden=true;$("tdet").hidden=true;$("live").hidden=true;return;
+  }
+  const done=t.status==="completed",list=tExps(t),mem=core(t),ev=everyone(t),r=calc(mem,ev,list),xf=settle(r.bal);
+  $("tname").textContent=t.name||"Trip";
+  const ds=list.map(e=>e.date).filter(Boolean).sort();
+  $("range").textContent=(ev.join(", ")||"No people yet")+(ds.length?" · "+(ds[0]===ds[ds.length-1]?dayShort(ds[0]):dayShort(ds[0])+" – "+dayShort(ds[ds.length-1])):"")+(done?" · completed":"");
+  $("bComplete").hidden=done;$("add").hidden=done;$("donep").hidden=!done;$("tdet").hidden=false;
+  if(done)$("dtext").textContent="Completed"+(t.completedAt?" on "+new Date(t.completedAt).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"")+". All its expenses are kept here. Start a new trip to begin a fresh list.";
+  // slab
+  $("xfers").hidden=true;
+  if(!list.length){$("who").textContent="No expenses yet";$("owe").textContent="Rs 0";$("owesub").textContent=done?"":"Add the first bill below.";}
+  else if(!xf.length){$("who").textContent="All square";$("owe").textContent="Rs 0";$("owesub").textContent="Everyone has paid exactly what they spent.";}
+  else if(xf.length===1){$("who").textContent=xf[0][0]+" owes "+xf[0][1];$("owe").textContent=rs(xf[0][2]);$("owesub").textContent="When "+xf[0][0]+" pays this, both of you have spent exactly the same.";}
+  else{$("who").textContent="Who owes whom";$("owe").textContent="";$("xfers").hidden=false;$("xfers").innerHTML=xf.map(x=>`<li>${esc(x[0])} owes ${esc(x[1])} ${rs(x[2])}</li>`).join("");$("owesub").textContent="After these payments, everyone has spent exactly their share.";}
+  $("live").hidden=false;
+  $("wa").href="https://wa.me/?text="+encodeURIComponent(summary(t));
+  $("lmain").innerHTML=!xf.length?"All square":xf.map(x=>`${esc(x[0])} owes ${esc(x[1])} <b>${rs(x[2])}</b>`).join(" · ");
+  $("lsub").textContent="Total "+rs(r.total)+" · "+r.names.map(n=>n+" paid "+rs(r.P[n]||0)).join(" · ");
+  $("totals").innerHTML=`<span>Total <b>${rs(r.total)}</b></span><span>Split <b>${rs(r.shared)}</b></span><span>Personal <b>${rs(r.personal)}</b></span>`;
+  $("people").innerHTML=r.names.map(n=>{
+    const b=r.bal[n],bt=Math.abs(b)<0.01?"Even":b>0?"Gets back "+rs(b):"Owes "+rs(-b);
+    return `<div class="p"><h3>${esc(n)}</h3><div class="lbl">Own expenditure</div><div class="spent">${rs(r.S[n]||0)}</div>
+      <dl><dt>Share of split bills</dt><dd>${rs(r.sh[n]||0)}</dd><dt>Only for ${esc(n)}</dt><dd>${rs(r.own[n]||0)}</dd><dt>Paid</dt><dd>${rs(r.P[n]||0)}</dd><dt class="bal">Balance</dt><dd class="bal">${bt}</dd></dl></div>`}).join("");
+  // bars
+  const byCat={};for(const e of list){const c=CAT[e.cat]?e.cat:"other";byCat[c]=(byCat[c]||0)+e.amount}
+  const rows=CATS.filter(c=>byCat[c[0]]).sort((a,b)=>byCat[b[0]]-byCat[a[0]]);
+  const mx=Math.max(1,...rows.map(c=>byCat[c[0]]));
+  $("bars").innerHTML=rows.length?rows.map(c=>`<div class="bar"><span>${c[1]}</span><div class="t"><span style="width:${(byCat[c[0]]/mx*100).toFixed(1)}%;background:${c[2]}"></span></div><b>${rs(byCat[c[0]])}</b></div>`).join(""):`<p class="muted">Categories show here once you add expenses.</p>`;
+  if(filter!=="all"&&!byCat[filter])filter="all";
+  $("filters").innerHTML=rows.length?[["all","All"]].concat(rows).map(c=>`<button type="button" data-f="${c[0]}" aria-pressed="${filter===c[0]}">${c[2]?`<i style="background:${c[2]}"></i>`:""}${c[1]}</button>`).join(""):"";
+  // list
+  const shown=list.filter(e=>filter==="all"||(CAT[e.cat]?e.cat:"other")===filter);
+  if(!shown.length){$("list").innerHTML=`<div class="empty muted">No expenses in this trip yet.</div>`}
+  else{
+    const days={};for(const e of shown)(days[e.date]||(days[e.date]=[])).push(e);
+    $("list").innerHTML=Object.keys(days).sort().reverse().map(d=>{
+      const es=days[d].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)),c=calc(mem,ev,es);
+      return `<div class="day"><div class="dayh"><b>${esc(dayLong(d))}</b><span>${rs(c.total)} · ${c.names.filter(n=>c.S[n]).map(n=>esc(n)+" "+rs(c.S[n])).join(" · ")}</span></div>`+
+      es.map(e=>{const cat=CAT[e.cat]||CAT.other;
+        return `<div class="rec"><div class="nm"><i style="background:${cat[2]}"></i>${esc(e.item||cat[1])}</div><div class="am">${rs(e.amount)}</div>
+        <div class="meta">${cat[1]} · <span class="tag">${esc(tag(e,mem))}</span></div>
+        <div class="ctl">${done?"":`<button type="button" data-ed="${esc(e.id)}">Edit</button><button type="button" data-del="${esc(e.id)}">Delete</button>`}</div></div>`}).join("")+`</div>`}).join("");
+  }
+  if(!$("tdet").open){$("sname").value=t.name||"";$("smem").value=mem.join(", ")}
+  if(!editing)drawForm(t);
+}
+
+function drawForm(t,keep){
+  if(!t)return;
+  const ev=everyone(t),mem=core(t);
+  const opt=(p,f,l)=>`<option value="${esc(JSON.stringify([p,f]))}">${esc(l)}</option>`;
+  let h=`<optgroup label="Split equally between ${esc(mem.join(", ")||"everyone")}">`+ev.map(p=>opt(p,"all",p+" paid · split equally")).join("")+opt("__other","all","Someone else paid · split equally")+`</optgroup>`;
+  h+=`<optgroup label="Not split">`+ev.map(p=>opt(p,p,p+" only · no split")).join("")+`</optgroup>`;
+  if(ev.length>1)h+=`<optgroup label="Paid for one other person">`+ev.flatMap(p=>ev.filter(q=>q!==p).map(q=>opt(p,q,p+" paid for "+q+" only"))).join("")+`</optgroup>`;
+  const cv=keep??$("type").value;
+  $("type").innerHTML=h;
+  const vals=[...$("type").options].map(o=>o.value);
+  const dflt=JSON.stringify([ev.includes(lastPayer)?lastPayer:(ev[0]||"__other"),"all"]);
+  $("type").value=vals.includes(cv)?cv:vals.includes(dflt)?dflt:vals[0];
+  $("oname").hidden=JSON.parse($("type").value)[0]!=="__other";
+  $("ftitle").textContent=editing?"Edit expense":"Add expense";
+  $("save").textContent=editing?"Save changes":"Add expense";
+  $("cancel").hidden=!editing;
+  hint();
+}
+function formVals(t){
+  let p="",f="all";try{[p,f]=JSON.parse($("type").value)}catch(e){}
+  const payer=p==="__other"?canon(t,$("oname").value):p,mem=core(t);
+  const fw=f==="all"?(mem.length?mem.slice():[payer]):[f];
+  return {payer,fw,amt:parseFloat($("amt").value)};
+}
+const owesText=xf=>!xf.length?"All square":xf.map(x=>x[0]+" owes "+x[1]+" "+rs(x[2])).join(" · ");
+function hint(){
+  const t=trip();if(!t)return;
+  const {payer,fw,amt}=formVals(t),a=amt>0?amt:0,who=payer||"Someone";
+  let h;
+  if(fw.length===1&&fw[0]===payer)h=who+" paid for themself. Not split.";
+  else if(fw.length===1)h=fw[0]+" owes "+who+" the full "+(a?rs(a):"amount")+".";
+  else{const others=fw.filter(n=>n!==payer);h="Each of "+fw.length+" pays "+(a?rs(a/fw.length):"an equal part")+(others.length?". "+others.join(" and ")+" owe"+(others.length===1?"s ":" ")+who+(a?" "+rs(a/fw.length)+(others.length>1?" each":""):" their part"):"")+"."}
+  let after="";
+  if(a&&payer){
+    const list=tExps(t).filter(e=>e.id!==editing).concat([{id:"_",amount:a,paidBy:payer,forWhom:fw}]);
+    const ev=[...new Set([...everyone(t),payer])],r=calc(core(t),ev,list);
+    after="After this bill: "+owesText(settle(r.bal));
+  }
+  $("hint").innerHTML=esc(h)+(after?`<b>${esc(after)}</b>`:"");
+}
+function resetForm(){editing=null;$("amt").value="";$("item").value="";$("oname").value="";$("ferr").textContent="";$("date").value=today();drawForm(trip())}
+
+function setStatus(t,ok){$("status").className=ok?"ok":"muted";$("status").querySelector("span").textContent=t}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({trips,exps}))}catch(e){}}
+function toast(t,u){$("tmsg").textContent=t;$("tundo").hidden=!u;$("toast").hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$("toast").hidden=true;undo=null},5000)}
+async function W(path,doc){
+  if(db&&mode!=="local"){try{doc?await db.doc(path).set(doc):await db.doc(path).delete()}catch(e){toast("Couldn't save. Check your connection.")}}
+  else saveLocal();
+}
+function upsert(arr,id,doc){const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]={id,...doc};else arr.push({id,...doc})}
+async function putExp(id,doc){upsert(exps,id,normE(doc));render();await W("expenses/"+id,doc)}
+async function putTrip(id,doc){upsert(trips,id,doc);render();await W("trips/"+id,doc)}
+const tripDoc=t=>({name:t.name||"Trip",members:core(t),status:t.status||"active",createdAt:t.createdAt||0,completedAt:t.completedAt||null});
+const expDoc=e=>({tripId:e.tripId,date:e.date,item:e.item||"",cat:e.cat,amount:e.amount,paidBy:e.paidBy,forWhom:e.forWhom,createdAt:e.createdAt||0});
+
+function ask(title,body,ok,danger){
+  return new Promise(res=>{
+    $("mtitle").textContent=title;$("mbody").innerHTML=body;$("mok").textContent=ok;$("mok").className="btn"+(danger?" danger":"");
+    $("modal").hidden=false;const f=$("mbody").querySelector("input");setTimeout(()=>(f||$("mok")).focus(),30);
+    const fin=v=>{$("modal").hidden=true;$("mok").onclick=$("mno").onclick=null;res(v)};
+    $("mok").onclick=()=>fin(true);$("mno").onclick=()=>fin(false);
+  });
+}
+function pick(id){cur=id;try{localStorage.setItem(LSC,id)}catch(e){}filter="all";resetForm();render();window.scrollTo({top:0,behavior:"smooth"})}
+
+async function newTrip(){
+  const all=allTrips(),last=all[0];
+  const mem=last?core(last).join(", "):"Ali, Hamza";
+  const ok=await ask("Start new trip",`<p class="muted">Your other trips stay saved. This one starts with no expenses.</p>
+    <div><label for="nName">Trip name</label><input id="nName" type="text" maxlength="40" value="${esc("Trip "+(all.length+1))}"></div>
+    <div><label for="nMem">Who's going? <span class="muted">(comma separated)</span></label><input id="nMem" type="text" maxlength="200" value="${esc(mem)}"></div>`,"Start trip");
+  if(!ok)return;
+  const name=cap($("nName").value)||"Trip "+(all.length+1);
+  const members=[...new Set($("nMem").value.split(",").map(cap).filter(Boolean))];
+  const id=newId("t");
+  cur=id;try{localStorage.setItem(LSC,id)}catch(e){}
+  await putTrip(id,{name,members:members.length?members:["Ali","Hamza"],status:"active",createdAt:Date.now(),completedAt:null});
+  pick(id);toast("Started "+name);
+}
+async function complete(){
+  const t=trip();if(!t)return;
+  const list=tExps(t),mem=core(t),r=calc(mem,everyone(t),list),xf=settle(r.bal);
+  const fin=!list.length?"No expenses were added.":!xf.length?"Everyone is square.":xf.map(x=>esc(x[0])+" owes "+esc(x[1])+" "+rs(x[2])).join("<br>");
+  const ok=await ask("Complete "+(t.name||"this trip")+"?",`<p>Total spent ${rs(r.total)}.</p><p style="font-weight:800">${fin}</p><p class="muted">The trip and its expenses stay saved. You can reopen it later${dl?", and download a PDF of all records":""}.</p>`,"Complete trip");
+  if(!ok)return;
+  await putTrip(t.id,{...tripDoc(t),status:"completed",completedAt:Date.now()});
+  toast("Trip completed");
+}
+
+$("date").value=today();
+$("cat").innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
+render();
+
+$("tripSel").addEventListener("change",e=>pick(e.target.value));
+$("bNew").addEventListener("click",newTrip);$("bNew2").addEventListener("click",newTrip);
+$("bComplete").addEventListener("click",complete);
+$("bReopen").addEventListener("click",async()=>{const t=trip();if(t)await putTrip(t.id,{...tripDoc(t),status:"active",completedAt:null});toast("Trip reopened")});
+$("type").addEventListener("change",()=>{let p="";try{p=JSON.parse($("type").value)[0]}catch(e){}$("oname").hidden=p!=="__other";if(!$("oname").hidden)$("oname").focus();hint()});
+$("amt").addEventListener("input",hint);$("oname").addEventListener("input",hint);
+$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;render()});
+$("cancel").addEventListener("click",resetForm);
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const t=trip();if(!t||t.status==="completed")return;
+  const {payer,fw,amt}=formVals(t);
+  if(!(amt>0)){$("ferr").textContent="Enter an amount above 0.";$("amt").focus();return}
+  if(!payer){$("ferr").textContent="Write the name of who paid.";$("oname").focus();return}
+    const id=editing||newId("e"),old=exps.find(x=>x.id===id);
+  const doc={tripId:t.id,date:$("date").value||today(),item:$("item").value.trim(),cat:$("cat").value,amount:amt,paidBy:payer,forWhom:fw,createdAt:old?.createdAt??Date.now()};
+  const was=editing;lastPayer=payer;editing=null;
+  await putExp(id,doc);resetForm();
+  toast(was?"Expense updated":"Added "+rs(amt));
+});
+$("list").addEventListener("click",e=>{
+  const ed=e.target.closest("[data-ed]"),dl=e.target.closest("[data-del]");
+  if(dl){const x=exps.find(i=>i.id===dl.dataset.del);if(!x)return;exps=exps.filter(i=>i.id!==x.id);undo={id:x.id,doc:expDoc(x)};render();toast("Expense deleted",true);W("expenses/"+x.id,null);return}
+  if(ed){const x=exps.find(i=>i.id===ed.dataset.ed),t=trip();if(!x||!t)return;
+    editing=x.id;$("amt").value=x.amount;$("item").value=x.item||"";$("date").value=x.date||today();$("cat").value=CAT[x.cat]?x.cat:"other";$("oname").value="";
+    const f=x.forWhom&&x.forWhom.length?x.forWhom:core(t);
+    drawForm(t,JSON.stringify([x.paidBy,f.length===1?f[0]:"all"]));
+    $("add").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("amt").focus({preventScroll:true}),300)}
+});
+$("tundo").addEventListener("click",()=>{if(undo){const u=undo;undo=null;putExp(u.id,u.doc);toast("Restored")}});
+$("sSave").addEventListener("click",async()=>{
+  const t=trip();if(!t)return;
+  const members=[...new Set($("smem").value.split(",").map(cap).filter(Boolean))];
+  await putTrip(t.id,{...tripDoc(t),name:cap($("sname").value)||t.name||"Trip",members:members.length?members:core(t)});
+  $("tdet").open=false;toast("Trip saved");
+});
+$("sDel").addEventListener("click",async()=>{
+  const t=trip();if(!t)return;const list=tExps(t);
+  const ok=await ask("Delete "+(t.name||"this trip")+"?",`<p>This removes the trip and its ${list.length} expense${list.length===1?"":"s"} for everyone. It can't be undone.</p>`,"Delete trip",true);
+  if(!ok)return;
+  exps=exps.filter(e=>e.tripId!==t.id);trips=trips.filter(x=>x.id!==t.id);cur=null;$("tdet").open=false;render();
+  for(const e of list)await W("expenses/"+e.id,null);
+  await W("trips/"+t.id,null);toast("Trip deleted");
+});
+function summary(t){
+  const list=tExps(t),mem=core(t),r=calc(mem,everyone(t),list),xf=settle(r.bal);
+  return [(t.name||"Trip")+" · "+$("range").textContent,"Total spent: "+rs(r.total)+" (split "+rs(r.shared)+", personal "+rs(r.personal)+")"]
+    .concat(r.names.map(n=>n+" spent "+rs(r.S[n]||0)+", paid "+rs(r.P[n]||0)))
+    .concat(xf.length?xf.map(x=>x[0]+" owes "+x[1]+" "+rs(x[2])):["All square"]).join("\n");
+}
+$("copy").addEventListener("click",async()=>{
+  const t=trip();if(!t)return;
+  const list=tExps(t),mem=core(t),r=calc(mem,everyone(t),list),xf=settle(r.bal);
+  const lines=[(t.name||"Trip")+" · "+$("range").textContent,"Total spent: "+rs(r.total)+" (split "+rs(r.shared)+", personal "+rs(r.personal)+")"]
+    .concat(r.names.map(n=>n+" spent "+rs(r.S[n]||0)+", paid "+rs(r.P[n]||0)))
+    .concat(xf.length?xf.map(x=>x[0]+" owes "+x[1]+" "+rs(x[2])):["All square"]);
+  try{await navigator.clipboard.writeText(lines.join("\n"));toast("Summary copied")}catch(e){toast("Couldn't copy here")}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)$("mno").click()});
+
+let dl=true;
+function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+$("bExp").addEventListener("click",()=>{
+  const d=new Date(),stamp=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  saveBlob(new Blob([JSON.stringify({app:"trip-khata",version:2,exportedAt:Date.now(),trips,exps},null,1)],{type:"application/json"}),"trip-khata-backup-"+stamp+".json");
+  toast("Backup downloaded");
+});
+$("bImp").addEventListener("click",()=>$("rfile").click());
+$("rfile").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  let data=null;try{data=JSON.parse(await f.text())}catch(err){}
+  if(!data||!Array.isArray(data.trips)||!Array.isArray(data.exps)){toast("That file isn't a Trip khata backup");return}
+  const ts=data.trips.filter(t=>t&&t.id),xs=data.exps.filter(x=>x&&x.id&&x.tripId);
+  const ok=await ask("Restore backup?",`<p>This adds ${ts.length} trip${ts.length===1?"":"s"} and ${xs.length} expense${xs.length===1?"":"s"} from the file. Trips and expenses already on this phone stay, unless the file has the same one, which it replaces.</p>`,"Restore");
+  if(!ok)return;
+  for(const t of ts){const {id,...d}=t;upsert(trips,String(id),{name:String(d.name||"Trip"),members:Array.isArray(d.members)?d.members.map(String):[],status:d.status==="completed"?"completed":"active",createdAt:+d.createdAt||0,completedAt:d.completedAt?+d.completedAt:null})}
+  for(const x of xs){const n=normE({...x,id:String(x.id),tripId:String(x.tripId),date:String(x.date||""),item:String(x.item||""),cat:String(x.cat||"other")});upsert(exps,n.id,n)}
+  saveLocal();render();toast("Backup restored");
+});
+const fileSafe=s=>String(s||"Trip").replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim()||"Trip";
+function loadJs(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+let pdfP=null;
+function getPdf(){
+  if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve(window.jspdf.jsPDF);
+  if(!pdfP)pdfP=loadJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+    .then(()=>loadJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"))
+    .then(()=>window.jspdf.jsPDF).catch(e=>{pdfP=null;throw e});
+  return pdfP;
+}
+function buildPdf(JsPDF,t){
+  const list=tExps(t).slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||(a.createdAt||0)-(b.createdAt||0));
+  const mem=core(t),ev=everyone(t),r=calc(mem,ev,list),xf=settle(r.bal);
+  const doc=new JsPDF({unit:"pt",format:"a4"}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=40;
+  const ink=[16,20,24],ds=list.map(e=>e.date).filter(Boolean);
+  doc.setTextColor(...ink);doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text(t.name||"Trip",M,60);
+  doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(91,102,112);
+  doc.text((ev.join(", ")||"")+(ds.length?"  |  "+(ds[0]===ds[ds.length-1]?dayShort(ds[0]):dayShort(ds[0])+" - "+dayShort(ds[ds.length-1])):"")+"  |  "+(t.status==="completed"?"Completed":"Active"),M,80);
+  doc.text("Generated "+new Date().toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),M,96);
+  const lines=!list.length?["No expenses"]:xf.length?xf.map(x=>x[0]+" owes "+x[1]+" "+rs(x[2])):["All square - nobody owes anything"];
+  const bh=70+lines.length*22;
+  doc.setFillColor(255,216,74);doc.roundedRect(M,112,W-2*M,bh,8,8,"F");
+  doc.setTextColor(...ink);doc.setFontSize(11);doc.text("Final settle-up",M+16,134);
+  doc.setFont("helvetica","bold");doc.setFontSize(18);lines.forEach((l,i)=>doc.text(l,M+16,158+i*22));
+  doc.setFont("helvetica","normal");doc.setFontSize(11);
+  doc.text("Total spent "+rs(r.total)+"   |   Split "+rs(r.shared)+"   |   Personal "+rs(r.personal),M+16,112+bh-18);
+  let y=112+bh+30;
+  const head=(txt)=>{if(y>H-120){doc.addPage();y=60}doc.setFont("helvetica","bold");doc.setFontSize(14);doc.setTextColor(...ink);doc.text(txt,M,y);y+=8};
+  const tbl=(o)=>{doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M,bottom:50},theme:"striped",styles:{fontSize:10,cellPadding:5,textColor:ink},headStyles:{fillColor:ink,textColor:255,fontStyle:"bold"},footStyles:{fillColor:[244,246,248],textColor:ink,fontStyle:"bold"},didParseCell:d=>{if(d.section!=="body"&&o.columnStyles&&o.columnStyles[d.column.index])d.cell.styles.halign="right"}},o));y=doc.lastAutoTable.finalY+28};
+  const R={halign:"right"};
+  head("Each person");
+  tbl({head:[["Person","Own expenditure","Share of split","Only for them","Paid","Balance"]],
+    body:r.names.map(n=>{const b=r.bal[n];return [n,rs(r.S[n]||0),rs(r.sh[n]||0),rs(r.own[n]||0),rs(r.P[n]||0),Math.abs(b)<0.01?"Even":b>0?"Gets back "+rs(b):"Owes "+rs(-b)]}),
+    columnStyles:{1:R,2:R,3:R,4:R,5:R}});
+  const byCat={};for(const e of list){const c=CAT[e.cat]?e.cat:"other";byCat[c]=(byCat[c]||0)+e.amount}
+  const cr=CATS.filter(c=>byCat[c[0]]).sort((a,b)=>byCat[b[0]]-byCat[a[0]]);
+  if(cr.length){head("By category");tbl({head:[["Category","Amount"]],body:cr.map(c=>[c[1],rs(byCat[c[0]])]),foot:[["Total",rs(r.total)]],columnStyles:{1:R},tableWidth:300})}
+  const days={};for(const e of list)(days[e.date]||(days[e.date]=[])).push(e);
+  const dk=Object.keys(days).sort();
+  if(dk.length){head("By day");tbl({head:[["Date","Total"].concat(r.names.map(n=>n+" spent"))],body:dk.map(d=>{const c=calc(mem,r.names,days[d]);return [dayLong(d),rs(c.total)].concat(r.names.map(n=>rs(c.S[n]||0)))}),columnStyles:Object.fromEntries(r.names.map((n,i)=>[i+2,R]).concat([[1,R]]))})}
+  head("All records ("+list.length+")");
+  tbl({head:[["Date","What for","Category","Who paid / split","Amount"]],
+    body:list.map(e=>{const c=CAT[e.cat]||CAT.other;return [dayShort(e.date),e.item||c[1],c[1],tag(e,mem).replace(/ · /g,", "),rs(e.amount)]}),
+    foot:[["","","","Total",rs(r.total)]],columnStyles:{4:R},showFoot:"lastPage"});
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(120);doc.text((t.name||"Trip")+" - Trip khata",M,H-24);doc.text("Page "+i+" of "+n,W-M,H-24,{align:"right"})}
+  return doc.output("blob");
+}
+async function downloadPdf(btn){
+  const t=trip();if(!t)return;
+  const lbl=btn.textContent;btn.disabled=true;btn.textContent="Making PDF…";
+  try{
+    const JsPDF=await getPdf();
+    const blob=buildPdf(JsPDF,t);
+    saveBlob(blob,fileSafe(t.name)+" expenses.pdf");
+    toast("PDF downloaded");
+  }catch(e){
+    const c=e&&e.code;
+    if(c==="declined"){}
+    else if(c==="host_unavailable")toast("Open this page in a browser or on a computer to save the PDF");
+    else if(c==="rate_limited")toast("Please wait a moment and try again");
+    else if(!c)toast("Couldn't make the PDF. Check your internet.");
+    else toast("Couldn't save the PDF here");
+  }finally{btn.disabled=false;btn.textContent=lbl}
+}
+$("pdf1").addEventListener("click",e=>downloadPdf(e.currentTarget));
+$("pdf2").addEventListener("click",e=>downloadPdf(e.currentTarget));
+setTimeout(()=>getPdf().catch(()=>{}),2500);
+
+function goLocal(){
+  mode="local";
+  try{const s=JSON.parse(localStorage.getItem(LS)||"{}");trips=s.trips||[];exps=(s.exps||[]).map(normE)}catch(e){trips=[];exps=[]}
+  setStatus("Saved on this phone",true);render();
+}
+goLocal();
+}
+</script>
+</body>
+</html>
