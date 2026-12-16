@@ -1,0 +1,2 @@
+# Easy-khata
+Split bills 
